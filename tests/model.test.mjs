@@ -39,3 +39,11 @@ assert.throws(()=>recordValue(data,'2026-11-14',reading,-1));
 const undo=archiveHabit(data,reading,'2026-11-15');assert.equal(valueFor(data,'2026-11-14',reading.id),15);undo();assert(!reading.archivedAt);
 const unused=starterHabits('2026-11-15')[0];unused.id='unused';data.habits.push(unused);recordValue(data,'2026-11-14',unused,1);recordValue(data,'2026-11-14',unused,0);archiveHabit(data,unused,'2026-11-15');assert(!activeHabits(data,'2026-11-14').some(h=>h.id==='unused'));assert(!data.plans['2026-11-14'].daily.some(h=>h.id==='unused'));
 console.log('PASS: backdated entries, independent dates, stable historical goals, daily stars, seven fixed weekday positions, migration without loss, empty initial state.');
+
+const clean = createState();
+clean.data.habits = starterHabits('2026-11-15');
+for (const patch of [{id:'constructor'},{weeklyTarget:'wrong'},{color:'not-a-color'},{startDate:'2026-02-31'}]) {
+  const damaged = structuredClone(clean);
+  Object.assign(damaged.data.habits[0], patch);
+  assert.equal(isValidState(damaged), false);
+}
