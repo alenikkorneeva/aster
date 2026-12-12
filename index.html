@@ -1,0 +1,89 @@
+<!doctype html>
+<html data-auth="pending" lang="ru" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11172a"><meta name="description" content="Aster — привычки, ежедневный прогресс и созвездия по неделям.">
+  <title>Aster — привычки и прогресс</title>
+  <link rel="icon" href="assets/aster.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/bootstrap.min.css"><link rel="stylesheet" href="styles.css?v=5">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">К содержимому</a><div class="ambient" aria-hidden="true"></div>
+<section id="login-screen" class="login-screen" aria-labelledby="login-title">
+<div class="glass login-card"><a class="brand" href="#"><img src="assets/aster.svg" width="42" height="42" alt=""><span>aster.</span></a>
+<h1 id="login-title">Маленькие шаги<br>к большим переменам</h1><p>Войди, чтобы отмечать привычки и видеть свой прогресс.</p>
+<form id="login-form"><label class="form-label" for="login-email">Email</label><input class="form-control" id="login-email" type="email" value="demo@aster.test" required autocomplete="off">
+<label class="form-label" for="login-code">Код входа</label><input class="form-control" id="login-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" aria-describedby="login-help">
+<p id="login-help" class="form-help">Учебный вход: demo@aster.test, код 000000. Письмо не отправляется. Это имитация входа, данные хранятся только в этом браузере.</p>
+<p id="login-error" role="alert" class="form-error" hidden></p><button id="login-submit" class="btn btn-primary" type="submit">Войти</button></form>
+<noscript>Для работы приложения включи JavaScript.</noscript></div></section>
+<div class="app-shell" id="shell">
+  <aside class="sidebar">
+    <a href="#today" class="brand" aria-label="Aster — привычки"><img src="assets/aster.svg" alt="" width="37" height="37"><span>aster<span class="brand-dot">.</span></span></a>
+    <span class="nav-eyebrow">ТВОЙ ПРОГРЕСС</span>
+    <nav class="main-nav" aria-label="Основная навигация">
+      <button type="button" class="nav-item active" data-view="today"><span data-icon="grid"></span><span>Привычки</span></button>
+      <button type="button" class="nav-item" data-view="history"><span data-icon="calendar"></span><span>По дням</span></button>
+      <button type="button" class="nav-item" data-view="cosmos"><span data-icon="sparkles"></span><span>По неделям</span></button>
+    </nav>
+    <div class="sidebar-note"><span class="note-star" data-icon="sparkles"></span><p>Большое начинается<br>с маленького.</p><span>В твоём темпе.</span></div>
+    <div class="sidebar-footer">Привычки · дни · недели</div>
+  </aside>
+  <main id="main" class="main-content" tabindex="-1">
+    <div class="account-strip"><span>Личный трекер</span><button type="button" class="text-button" id="logout-button">Выйти</button></div><header class="topbar"><div class="topbar-caption"><span class="status-dot"></span>МАЛЕНЬКИЕ ШАГИ. НАСТОЯЩИЙ ПРОГРЕСС.</div><button type="button" class="local-badge" id="global-today"><span data-icon="calendar"></span><span id="real-today"></span></button></header>
+    <div class="storage-warning" id="storage-warning" role="alert" hidden>Изменения пока не сохранены в браузере. Не закрывай страницу: проверь доступ к хранилищу и попробуй снова.</div>
+    <section class="page-heading"><div><div class="eyebrow" id="date-caption"></div><h1 id="page-title">Твой маленький космос<span class="heading-star">✦</span></h1><p id="page-description"></p></div><button type="button" class="btn btn-primary add-habit" id="add-habit" aria-label="Новая привычка"><span data-icon="plus"></span>Новая привычка</button></section>
+
+    <section id="view-today" class="view-pane">
+      <div class="day-toolbar"><div><span class="eyebrow">ДЕНЬ ДЛЯ ЗАПИСИ</span><h2 id="selected-day-label"></h2></div><div class="date-actions"><label class="date-control">Выбрать дату<input type="date" id="selected-date" aria-label="Дата для записи"></label><button type="button" class="btn btn-secondary" id="back-today">Сегодня</button></div></div>
+      <section class="week-strip glass" aria-label="Выбрать день для записи"><button type="button" class="icon-button" id="prev-week" aria-label="Предыдущая неделя"><span data-icon="chevron-left"></span></button><div class="week-days" id="week-days"></div><button type="button" class="icon-button" id="next-week" aria-label="Следующая неделя"><span data-icon="chevron-right"></span></button></section>
+      <div id="future-note" class="info-note" hidden>Это будущий день. Просматривать календарь можно, а добавлять записи — сегодня и за прошлые даты.</div>
+      <div class="selected-summary glass" id="selected-summary" aria-live="polite"></div>
+      <div class="calendar-toolbar"><div><h2>Календарь привычек</h2><p>Галочка — нажми на дату. Минуты и количество — откроется точный ввод.</p></div><div class="period-control"><button type="button" class="icon-button" id="main-prev-month" aria-label="Календарь привычек: предыдущий месяц"><span data-icon="chevron-left"></span></button><span id="main-month-label"></span><button type="button" class="icon-button" id="main-next-month" aria-label="Календарь привычек: следующий месяц"><span data-icon="chevron-right"></span></button></div></div>
+      <div class="habit-grid" id="habit-grid"></div>
+      <div class="empty-state glass" id="empty-state" hidden><span class="empty-icon" data-icon="leaf"></span><h3>Добавь первую привычку</h3><p>Можно записывать результат за сегодня<br>или любой прошедший день.</p><button type="button" class="btn btn-primary" id="empty-add"><span data-icon="plus"></span>Создать привычку</button><button type="button" class="text-button starter-button" id="add-starters">Добавить готовые: вода, книга, медитация и зал</button></div>
+      <div class="habits-bottom"><p class="calendar-legend"><span class="legend-cell"></span>Нет записи <span class="legend-cell partial"></span>Часть цели <span class="legend-cell full"></span>Цель выполнена</p><button type="button" class="text-button" id="show-archive" hidden>Архив</button></div>
+    </section>
+
+    <section id="view-history" class="view-pane" hidden>
+      <div class="stats-top"><div><h2>Статистика за месяц</h2><p>Выбери день: справа появятся его записи. Здесь календарь не меняет отметки.</p></div><div class="period-control"><button type="button" class="icon-button" id="stats-prev-month" aria-label="Статистика: предыдущий месяц"><span data-icon="chevron-left"></span></button><label class="month-picker"><span class="visually-hidden">Месяц статистики</span><input type="month" id="stats-month" aria-label="Месяц статистики"></label><button type="button" class="icon-button" id="stats-next-month" aria-label="Статистика: следующий месяц"><span data-icon="chevron-right"></span></button></div></div>
+      <div class="summary-cards" id="month-summary"></div>
+      <div class="daily-layout"><section class="glass month-card"><div class="weekday-labels" aria-hidden="true"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span></div><div class="stats-calendar" id="stats-calendar"></div><p class="calendar-explanation">Звезда появляется за любое действие. Чем больше выполнено за день, тем она ярче.</p></section><section class="glass day-detail" id="day-detail" aria-live="polite"></section></div>
+    </section>
+
+    <section id="view-cosmos" class="view-pane" hidden>
+      <div class="stats-top"><div><h2>Созвездия по неделям</h2><p>Одна звезда — один день с записью. Одно созвездие — неделя с понедельника по воскресенье.</p></div><div class="period-control"><button type="button" class="icon-button" id="cosmos-prev-week" aria-label="Статистика: предыдущая неделя"><span data-icon="chevron-left"></span></button><label class="week-picker"><span class="visually-hidden">Неделя статистики</span><select id="cosmos-week" class="form-select" aria-label="Неделя статистики"></select></label><button type="button" class="icon-button" id="cosmos-next-week" aria-label="Статистика: следующая неделя"><span data-icon="chevron-right"></span></button></div></div>
+      <div class="weekly-layout">
+        <section class="constellation-card glass">
+          <div class="constellation-header"><div><span class="eyebrow">ОБЗОР НЕДЕЛЬ</span><h2>Твой космос</h2></div><span class="star-count" id="cosmos-count"></span></div>
+          <p class="scene-explanation">Каждая группа звёзд — отдельная неделя. Выбранная неделя подсвечена.</p>
+          <div class="scene-wrap" id="scene-wrap"><canvas id="constellation-canvas" aria-label="Космос с недельными созвездиями" role="img"></canvas><div class="scene-nebula" aria-hidden="true"></div></div>
+          <div class="scene-controls"><button type="button" class="btn btn-secondary" id="interact-scene" aria-pressed="false"><span data-icon="move"></span><span>Вращать</span></button><button type="button" class="btn btn-secondary" id="auto-rotate" aria-pressed="true"><span data-icon="pause"></span><span>Пауза</span></button><button type="button" class="btn btn-secondary" id="reset-camera"><span data-icon="rotate"></span>Сбросить вид</button></div>
+          <p class="scene-help" id="scene-hint">«Вращать» — мышью или пальцем. Колёсико или два пальца — приближение.</p>
+          <div class="week-highlight"><strong id="cosmos-range"></strong><span id="cosmos-stars"></span></div>
+        </section>
+        <section class="glass weekly-detail" id="weekly-detail" aria-live="polite"></section>
+      </div>
+      <section class="glass weekly-habits"><h2>Результаты привычек за выбранную неделю</h2><div class="table-responsive"><table class="week-table"><thead><tr><th>Привычка</th><th>Записано</th><th>Выполнено целей</th></tr></thead><tbody id="weekly-habits"></tbody></table></div><p class="table-note">Ежедневные цели считаются только за прошедшие дни учёта. У недельных привычек — своя цель на неделю.</p></section>
+    </section>
+    <footer class="page-footer"><span>Aster — привычки в твоём темпе.</span><span id="save-status" role="status">Изменения сохраняются автоматически</span></footer>
+  </main>
+</div>
+
+<div class="modal" id="entry-modal" tabindex="-1" aria-labelledby="entry-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content glass"><form id="entry-form"><div class="modal-header"><div><span class="eyebrow">ЗАПИСЬ ЗА КОНКРЕТНЫЙ ДЕНЬ</span><h2 class="modal-title" id="entry-title"></h2></div><button type="button" class="icon-button" data-bs-dismiss="modal" aria-label="Закрыть запись"><span data-icon="close"></span></button></div><div class="modal-body"><label for="entry-date" class="form-label">Дата записи</label><input type="date" class="form-control" id="entry-date" required><p class="entry-current" id="entry-current"></p><label for="entry-value" class="form-label" id="entry-value-label">Всего за этот день</label><input type="number" class="form-control exact-value" id="entry-value" min="0" max="1000000" step="any" required><div class="entry-presets"><button type="button" class="btn btn-secondary" id="entry-goal"></button><span>Здесь общее количество за день. Сохранение заменит только эту запись.</span></div><p class="form-error" id="entry-error" role="alert" hidden></p></div><div class="modal-footer"><button type="button" class="text-button archive-button" id="entry-clear">Очистить запись</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button><button type="submit" class="btn btn-primary">Сохранить запись</button></div></form></div></div></div>
+
+<div class="modal" id="habit-modal" tabindex="-1" aria-labelledby="habit-modal-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content glass"><form id="habit-form"><div class="modal-header"><div><span class="eyebrow">НАСТРОЙКА ПРИВЫЧКИ</span><h2 class="modal-title" id="habit-modal-title">Новая привычка</h2></div><button type="button" class="icon-button" data-bs-dismiss="modal" aria-label="Закрыть настройки"><span data-icon="close"></span></button></div><div class="modal-body">
+<label for="habit-name" class="form-label">Название привычки</label><input class="form-control" id="habit-name" placeholder="Например, читать перед сном" maxlength="50" required autocomplete="off">
+<div class="form-row"><div><label for="habit-type" class="form-label">Как отмечать</label><select id="habit-type" class="form-select"><option value="boolean">Галочкой</option><option value="quantity">Количеством</option><option value="minutes">Минутами</option></select></div><div id="target-field" hidden><label for="habit-target" class="form-label">Цель за день</label><input type="number" class="form-control" id="habit-target" value="1" min="0.1" max="100000" step="any"></div></div>
+<div class="form-row" id="unit-field" hidden><div><label for="habit-unit" class="form-label">Единица измерения</label><input id="habit-unit" class="form-control" maxlength="12" value="стак." placeholder="стак., стр., км"></div></div>
+<div class="form-row"><div><label for="habit-schedule" class="form-label">Расписание</label><select id="habit-schedule" class="form-select"><option value="daily">Каждый день</option><option value="weekly">Несколько раз в неделю</option></select></div><div id="weekly-field" hidden><label for="habit-weekly" class="form-label">Раз в неделю</label><input type="number" id="habit-weekly" class="form-control" value="3" min="1" max="7" step="1"></div></div>
+<div id="habit-start-field" class="form-row"><div><label for="habit-start" class="form-label">Начало учёта</label><input type="date" id="habit-start" class="form-control" required></div></div>
+<fieldset><legend class="form-label">Цвет привычки</legend><div class="color-options" id="color-options"></div></fieldset><fieldset><legend class="form-label">Символ</legend><div class="icon-options" id="icon-options"></div></fieldset>
+<p class="form-help" id="edit-note" hidden>Изменение цели не пересчитывает уже сохранённые дни. Прошлую запись можно отдельно исправить через календарь.</p><p class="form-error" id="form-error" role="alert" hidden></p>
+</div><div class="modal-footer"><button type="button" class="text-button archive-button" id="archive-habit" hidden>В архив</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button><button type="submit" class="btn btn-primary" id="save-habit">Создать привычку</button></div></form></div></div></div>
+<div class="modal" id="archive-modal" tabindex="-1" aria-labelledby="archive-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content glass"><div class="modal-header"><h2 class="modal-title" id="archive-title">Архив привычек</h2><button type="button" class="icon-button" data-bs-dismiss="modal" aria-label="Закрыть архив"><span data-icon="close"></span></button></div><div class="modal-body"><p class="form-help">Привычку можно вернуть. Прошлые записи остаются в статистике.</p><div id="archive-list"></div></div></div></div></div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="notification" class="toast glass" role="status" aria-live="polite" aria-atomic="true"><div class="toast-body"><span id="toast-text"></span><button type="button" class="text-button" id="toast-undo" hidden>Отменить</button><button type="button" class="icon-button" data-bs-dismiss="toast" aria-label="Закрыть уведомление"><span data-icon="close"></span></button></div></div></div>
+<script src="vendor/bootstrap.bundle.min.js"></script><script type="module" src="auth.js?v=1"></script>
+</body>
+</html>
