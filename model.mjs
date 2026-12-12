@@ -83,9 +83,26 @@ export function createState() { return {version:2,data:emptySpace()}; }
 export function isValidState(s) {
   const p=s?.data;
   if(s?.version!==2 || !p || !Array.isArray(p.habits) || !p.logs || !p.plans)return false;
-  if(!p.habits.every(h=>h && typeof h.id==='string' && typeof h.title==='string' && h.title.length<=50 && COLORS.includes(h.color) && SYMBOLS.includes(h.icon) && ['boolean','quantity','minutes'].includes(h.type) && ['daily','weekly'].includes(h.schedule) && Number.isFinite(h.target) && h.target>0 && Number.isFinite(h.step) && h.step>0 && isDay(h.createdAt)))return false;
-  if(!Object.entries(p.logs).every(([key,values])=>isDay(key)&&values&&typeof values==='object'&&Object.values(values).every(v=>Number.isFinite(v)&&v>=0&&v<=1000000)))return false;
-  return Object.entries(p.plans).every(([key,plan])=>isDay(key)&&plan&&Array.isArray(plan.daily)&&Array.isArray(plan.weekly)&&[...plan.daily,...plan.weekly].every(g=>typeof g.id==='string'&&Number.isFinite(g.target)&&g.target>0));
+  const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,120}$/.test(id) && !Object.hasOwn(Object.prototype,id) && id !== 'prototype';
+  const dateOrEmpty = value => value == null || isDay(value);
+  const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  if (!object(p.logs) || !object(p.plans)) return false;
+  const ids = new Set();
+  for (const h of p.habits) {
+    if (!object(h) || !validId(h.id) || ids.has(h.id) || typeof h.title !== 'string' || h.title.length > 50
+      || !COLORS.includes(h.color) || !SYMBOLS.includes(h.icon)
+      || !['boolean','quantity','minutes'].includes(h.type) || !['daily','weekly'].includes(h.schedule)
+      || !Number.isFinite(h.target) || h.target <= 0 || !Number.isFinite(h.step) || h.step <= 0
+      || !isDay(h.createdAt) || !dateOrEmpty(h.startDate) || !dateOrEmpty(h.archivedAt)
+      || typeof h.unit !== 'string' || h.unit.length > 12
+      || !Number.isInteger(h.weeklyTarget) || h.weeklyTarget < 1 || h.weeklyTarget > 7) return false;
+    ids.add(h.id);
+  }
+  if (!Object.entries(p.logs).every(([day,values]) => isDay(day) && object(values)
+    && Object.entries(values).every(([id,v]) => validId(id) && Number.isFinite(v) && v >= 0 && v <= 1000000))) return false;
+  return Object.entries(p.plans).every(([day,plan]) => isDay(day) && object(plan)
+    && Array.isArray(plan.daily) && Array.isArray(plan.weekly)
+    && [...plan.daily, ...plan.weekly].every(g => object(g) && validId(g.id) && Number.isFinite(g.target) && g.target > 0));
 }
 
 // Перенос сохраняет оба прежних пространства; исходный ключ v1 остаётся нетронутым.

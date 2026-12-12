@@ -1,5 +1,8 @@
-import {STORAGE_KEY,LEGACY_KEY,COLORS,SYMBOLS,dayKey,parseDay,offsetDay,weekStart,isDay,monthStart,shiftMonth,monthDays,starterHabits,activeHabits,getPlan,valueFor,targetFor,progressFor,recordValue,weeklyDone,archiveHabit,createState,isValidState,migrateLegacy,weekSummary,cosmosWeeks} from './model.mjs?v=3';
+import {COLORS,SYMBOLS,dayKey,parseDay,offsetDay,weekStart,isDay,monthStart,shiftMonth,monthDays,starterHabits,activeHabits,getPlan,valueFor,targetFor,progressFor,recordValue,weeklyDone,archiveHabit,weekSummary,cosmosWeeks} from './model.mjs';
 import {icon} from './icons.mjs';
+import {persist} from './auth-model.mjs';
+
+export function startTracker(profile) {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2});
@@ -9,19 +12,35 @@ const monthLabel=k=>parseDay(k).toLocaleDateString('ru-RU',{month:'long',year:'n
 const range=(a,b)=>`${shortDate(a)} — ${shortDate(b)} ${parseDay(b).getFullYear()}`;
 const daysOfWeek=['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'];
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-let storageFailed=false,migrated=false,loaded=null;
-try{
-  const saved=localStorage.getItem(STORAGE_KEY);
-  if(saved){const parsed=JSON.parse(saved);if(!isValidState(parsed))throw new Error('Формат данных');loaded=parsed;}
-  else{const previous=localStorage.getItem(LEGACY_KEY);if(previous){loaded=migrateLegacy(JSON.parse(previous));migrated=true;}}
-}catch(error){storageFailed=true;console.warn('Хранилище не удалось прочитать; исходные данные оставлены.',error);}
-let state=loaded||createState(),today=dayKey(),selected=today,shownWeek=weekStart(today),mainMonth=monthStart(today),statsMonth=monthStart(today),statsDay=today,selectedWeek=weekStart(today),currentView='today';
+let storageFailed = false;
+let pending = Promise.resolve();
+let queued = 0;
+let state = profile.state,today=dayKey(),selected=today,shownWeek=weekStart(today),mainMonth=monthStart(today),statsMonth=monthStart(today),statsDay=today,selectedWeek=weekStart(today),currentView='today';
 let editingId=null,entryContext=null,undoAction=null,scene=null,sceneLoading=false,habitSaving=false,entrySaving=false;
 const habitModal=new bootstrap.Modal($('habit-modal')),entryModal=new bootstrap.Modal($('entry-modal')),archiveModal=new bootstrap.Modal($('archive-modal'));
 const toast=new bootstrap.Toast($('notification'),{delay:5000});
 const data=()=>state.data;
 function notify(text,undo=null){$('toast-text').textContent=text;undoAction=undo;$('toast-undo').hidden=!undo;toast.show();}
-function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageFailed=false;$('save-status').textContent='Сохранено в этом браузере';}catch{storageFailed=true;$('save-status').textContent='Пока не удалось сохранить';}$('storage-warning').hidden=!storageFailed;}
+function save() {
+  const snapshot = structuredClone(state);
+  queued++;
+  $('save-status').textContent = 'Сохраняем…';
+  pending = pending.catch(() => {}).then(() => navigator.locks.request(profile.item, () => persist(profile, snapshot)));
+  pending.then(() => {
+    storageFailed = false;
+    $('storage-warning').hidden = true;
+    if (!--queued) $('save-status').textContent = 'Сохранено в этом браузере';
+  }, error => {
+    queued--;
+    storageFailed = true;
+    $('storage-warning').textContent = error.message || 'Не удалось сохранить изменения.';
+    $('storage-warning').hidden = false;
+    $('save-status').textContent = 'Изменения не сохранены';
+  });
+}
+window.addEventListener('beforeunload', event => {
+  if (queued || storageFailed) { event.preventDefault(); event.returnValue = ''; }
+});
 function dateName(key){return `${key===today?'Сегодня':key===offsetDay(today,-1)?'Вчера':parseDay(key).toLocaleDateString('ru-RU',{weekday:'long'})}, ${fullDate(key)}`;}
 function setView(view){currentView=view;location.hash=view;render();window.scrollTo({top:0,left:0,behavior:'auto'});if(view==='cosmos')ensureScene();}
 function selectDay(key,syncMonth=true){if(!isDay(key))return;selected=key;shownWeek=weekStart(key);if(syncMonth)mainMonth=monthStart(key);render();}
@@ -55,7 +74,7 @@ function renderHabit(h){
     const description=boolean?(val>0?'выполнено':'нет отметки'):`${fmt(val)} из ${fmt(goal)} ${h.unit}`;
     return `<button type="button" class="habit-day ${val>0?'recorded':''} ${key===selected?'selected':''} ${key===today?'today':''} ${boolean?'binary':''}" data-cell-habit="${esc(h.id)}" data-cell-date="${key}" style="--intensity:${ratio}" ${isFuture?'disabled':''} title="${esc(fullDate(key)+': '+(isFuture?'будущий день':description))}" aria-label="${esc(`${h.title}, ${fullDate(key)}: ${description}`)}" aria-pressed="${val>0}"><span>${parseDay(key).getDate()}</span>${boolean&&val>0?icon('check'):''}</button>`;
   }).join('');
-  const subtitle=h.schedule==='weekly'?`${weeklyDone(data(),selected,h)} из ${h.weeklyTarget} выполнений за неделю`:'Ежедневная привычка';
+  const subtitle=h.schedule==='weekly'?`${weeklyDone(data(),selected,h)} из ${Number(h.weeklyTarget)} выполнений за неделю`:'Ежедневная привычка';
   return `<article class="habit-card" style="--habit:${h.color}" data-habit-card="${esc(h.id)}"><header><span class="habit-symbol">${icon(h.icon)}</span><div class="habit-title-wrap"><h3>${esc(h.title)}</h3><p>${subtitle}</p></div><button type="button" class="icon-button" data-edit="${esc(h.id)}" aria-label="Настроить: ${esc(h.title)}">${icon('more')}</button></header><div class="record-context">${esc(shortDate(selected))}${selected===today?' · сегодня':''}</div><div class="habit-value"><strong>${boolean?(done?'Выполнено':'Нет отметки'):fmt(value)}</strong>${!boolean?`<small>/ ${fmt(target)} ${esc(h.unit)}</small>`:''}</div><div class="weekday-labels" aria-hidden="true">${daysOfWeek.map(d=>`<span>${d}</span>`).join('')}</div><div class="habit-calendar" aria-label="${esc(monthLabel(mainMonth))}">${cells}</div><div class="entry-for-date">Запись за ${esc(shortDate(selected))}</div><div class="habit-actions">${boolean?`<button type="button" class="habit-action ${done?'done':''}" data-toggle="${esc(h.id)}" data-date="${selected}" ${future?'disabled':''}>${icon(done?'check':'plus')}${done?'Отменить отметку':'Отметить'}</button>`:`<button type="button" class="habit-action" data-entry="${esc(h.id)}" data-date="${selected}" ${future?'disabled':''}>${icon('plus')}Записать</button><button type="button" class="habit-action complete-action" data-complete="${esc(h.id)}" data-date="${selected}" ${future||done?'disabled':''}>${icon('check')}${done?'Цель выполнена':'Выполнить цель'}</button>`}</div></article>`;
 }
 function monthStats(){
@@ -160,7 +179,11 @@ $('toast-undo').addEventListener('click',()=>{undoAction?.();undoAction=null;toa
 $('interact-scene').addEventListener('click',()=>{if(!scene)return;const enabled=$('interact-scene').getAttribute('aria-pressed')!=='true';$('interact-scene').setAttribute('aria-pressed',String(enabled));$('interact-scene').innerHTML=icon('move')+`<span>${enabled?'Завершить вращение':'Вращать'}</span>`;$('scene-wrap').classList.toggle('interacting',enabled);scene.setInteraction(enabled);});
 $('auto-rotate').addEventListener('click',()=>{if(!scene)return;const on=scene.toggleRotation();$('auto-rotate').setAttribute('aria-pressed',String(on));$('auto-rotate').innerHTML=icon(on?'pause':'play')+`<span>${on?'Пауза':'Автовращение'}</span>`;});$('reset-camera').addEventListener('click',()=>scene?.reset());
 window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(['today','history','cosmos'].includes(view)&&view!==currentView){currentView=view;render();window.scrollTo({top:0,left:0,behavior:'auto'});if(view==='cosmos')ensureScene();}});
-window.addEventListener('storage',event=>{if(event.key!==STORAGE_KEY)return;try{const updated=JSON.parse(event.newValue);if(isValidState(updated)){state=updated;render();}}catch{/* текущая вкладка сохраняет свои данные */}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const now=dayKey();if(now!==today){const keep=selected===today;today=now;if(keep){selected=today;shownWeek=weekStart(today);mainMonth=monthStart(today);}render();}});
+window.addEventListener('storage', event => {
+  if (event.key === profile.item && !queued && !storageFailed) location.reload();
+});
 const requested=location.hash.slice(1);if(['today','history','cosmos'].includes(requested))currentView=requested;
-render();if(!storageFailed&&(!loaded||migrated))save();if(migrated)notify('Обновлено: прежние привычки и записи сохранены, включая ранние примеры.');if(currentView==='cosmos')ensureScene();
+render();
+if (currentView === 'cosmos') ensureScene();
+return () => pending;
+}

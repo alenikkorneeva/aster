@@ -2,21 +2,31 @@
 <html data-auth="pending" lang="ru" data-bs-theme="dark">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-raO8+G/PJjOUmDNc6uRlYNN2LzuUoyK3KbLr01EyBjY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#11172a"><meta name="description" content="Aster — привычки, ежедневный прогресс и созвездия по неделям.">
   <title>Aster — привычки и прогресс</title>
   <link rel="icon" href="assets/aster.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="vendor/bootstrap.min.css"><link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="vendor/bootstrap.min.css"><link rel="stylesheet" href="styles.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">К содержимому</a><div class="ambient" aria-hidden="true"></div>
 <section id="login-screen" class="login-screen" aria-labelledby="login-title">
 <div class="glass login-card"><a class="brand" href="#"><img src="assets/aster.svg" width="42" height="42" alt=""><span>aster.</span></a>
-<h1 id="login-title">Маленькие шаги<br>к большим переменам</h1><p>Войди, чтобы отмечать привычки и видеть свой прогресс.</p>
-<form id="login-form"><label class="form-label" for="login-email">Email</label><input class="form-control" id="login-email" type="email" value="demo@aster.test" required autocomplete="off">
-<label class="form-label" for="login-code">Код входа</label><input class="form-control" id="login-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" aria-describedby="login-help">
-<p id="login-help" class="form-help">Учебный вход: demo@aster.test, код 000000. Письмо не отправляется. Это имитация входа, данные хранятся только в этом браузере.</p>
-<p id="login-error" role="alert" class="form-error" hidden></p><button id="login-submit" class="btn btn-primary" type="submit">Войти</button></form>
+<h1 id="login-title">Маленькие шаги<br>к большим переменам</h1>
+<p id="login-intro">Создай профиль, чтобы отмечать привычки и видеть свой прогресс.</p>
+<form id="login-form">
+  <label class="form-label" for="login-name">Имя профиля</label>
+  <input class="form-control" id="login-name" minlength="2" maxlength="32" required autocomplete="username" autocapitalize="none" spellcheck="false">
+  <label class="form-label" for="login-password">Пароль</label>
+  <input class="form-control" id="login-password" type="password" minlength="10" maxlength="128" required autocomplete="new-password" aria-describedby="login-help">
+  <p id="login-help" class="form-help">Для нового профиля придумай пароль от 10 символов. Записи хранятся зашифрованными в этом браузере. Для проверки можно использовать вымышленное имя.</p>
+  <label id="legacy-choice" hidden><input type="checkbox" id="import-legacy"> Перенести мои прежние записи из ИДЗ1 в этот профиль и удалить их открытую копию.</label>
+  <p id="login-error" role="alert" class="form-error" hidden></p>
+  <button id="login-submit" class="btn btn-primary" type="submit">Создать профиль</button>
+  <button id="switch-login" class="btn btn-secondary" type="button">У меня уже есть профиль</button>
+</form>
 <noscript>Для работы приложения включи JavaScript.</noscript></div></section>
 <div class="app-shell" id="shell">
   <aside class="sidebar">
@@ -31,7 +41,7 @@
     <div class="sidebar-footer">Привычки · дни · недели</div>
   </aside>
   <main id="main" class="main-content" tabindex="-1">
-    <div class="account-strip"><span>Личный трекер</span><button type="button" class="text-button" id="logout-button">Выйти</button></div><header class="topbar"><div class="topbar-caption"><span class="status-dot"></span>МАЛЕНЬКИЕ ШАГИ. НАСТОЯЩИЙ ПРОГРЕСС.</div><button type="button" class="local-badge" id="global-today"><span data-icon="calendar"></span><span id="real-today"></span></button></header>
+    <div class="account-strip"><span>Профиль · <strong id="account-name"></strong></span><button type="button" class="text-button" id="logout-button">Выйти</button></div><header class="topbar"><div class="topbar-caption"><span class="status-dot"></span>МАЛЕНЬКИЕ ШАГИ. НАСТОЯЩИЙ ПРОГРЕСС.</div><button type="button" class="local-badge" id="global-today"><span data-icon="calendar"></span><span id="real-today"></span></button></header>
     <div class="storage-warning" id="storage-warning" role="alert" hidden>Изменения пока не сохранены в браузере. Не закрывай страницу: проверь доступ к хранилищу и попробуй снова.</div>
     <section class="page-heading"><div><div class="eyebrow" id="date-caption"></div><h1 id="page-title">Твой маленький космос<span class="heading-star">✦</span></h1><p id="page-description"></p></div><button type="button" class="btn btn-primary add-habit" id="add-habit" aria-label="Новая привычка"><span data-icon="plus"></span>Новая привычка</button></section>
 
@@ -84,6 +94,6 @@
 </div><div class="modal-footer"><button type="button" class="text-button archive-button" id="archive-habit" hidden>В архив</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button><button type="submit" class="btn btn-primary" id="save-habit">Создать привычку</button></div></form></div></div></div>
 <div class="modal" id="archive-modal" tabindex="-1" aria-labelledby="archive-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content glass"><div class="modal-header"><h2 class="modal-title" id="archive-title">Архив привычек</h2><button type="button" class="icon-button" data-bs-dismiss="modal" aria-label="Закрыть архив"><span data-icon="close"></span></button></div><div class="modal-body"><p class="form-help">Привычку можно вернуть. Прошлые записи остаются в статистике.</p><div id="archive-list"></div></div></div></div></div>
 <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="notification" class="toast glass" role="status" aria-live="polite" aria-atomic="true"><div class="toast-body"><span id="toast-text"></span><button type="button" class="text-button" id="toast-undo" hidden>Отменить</button><button type="button" class="icon-button" data-bs-dismiss="toast" aria-label="Закрыть уведомление"><span data-icon="close"></span></button></div></div></div>
-<script src="vendor/bootstrap.bundle.min.js"></script><script type="module" src="auth.js?v=1"></script>
+<script src="vendor/bootstrap.bundle.min.js"></script><script type="module" src="auth.js"></script>
 </body>
 </html>
